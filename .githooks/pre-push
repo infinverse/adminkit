@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# 本機推送前快速預檢（對齊 .github/workflows/ci.yml）。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+export PATH="/usr/local/go/bin:$HOME/go/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+echo "[pre-push] adminkit: gofmt, go vet, go test -race..."
+test -z "$(gofmt -l .)" || { echo "gofmt failed:"; gofmt -l .; exit 1; }
+go vet ./...
+go test -race -count=1 ./...
+
+echo "[pre-push] adminkit preflight passed."
