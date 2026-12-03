@@ -55,6 +55,40 @@ func TestValidateFindsProblems(t *testing.T) {
 		{"item action without detail", func(m *adminkit.Manifest) {
 			m.Resources[1].Actions = []adminkit.Action{{Key: "x", Name: adminkit.T("x", "x"), Permission: "posts.view"}}
 		}, "item actions need a detail page"},
+		{"reorder unknown action", func(m *adminkit.Manifest) {
+			m.Resources[0].List.ReorderAction = "reorder"
+		}, `unknown action "reorder"`},
+		{"reorder non-collection scope", func(m *adminkit.Manifest) {
+			m.Resources[0].List.ReorderAction = "approve"
+		}, `must have scope "collection"`},
+		{"reorder step_up", func(m *adminkit.Manifest) {
+			m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
+				Key: "reorder", Name: adminkit.T("調整順序", "Reorder"), Permission: "posts.moderate", Scope: adminkit.ScopeCollection, StepUp: true,
+				Form: []adminkit.Input{{Key: "ids", Name: adminkit.T("順序", "Order"), Type: adminkit.InputTags, Required: true}},
+			})
+			m.Resources[0].List.ReorderAction = "reorder"
+		}, `cannot require step_up`},
+		{"reorder reason", func(m *adminkit.Manifest) {
+			m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
+				Key: "reorder", Name: adminkit.T("調整順序", "Reorder"), Permission: "posts.moderate", Scope: adminkit.ScopeCollection, Reason: adminkit.ReasonOptional,
+				Form: []adminkit.Input{{Key: "ids", Name: adminkit.T("順序", "Order"), Type: adminkit.InputTags, Required: true}},
+			})
+			m.Resources[0].List.ReorderAction = "reorder"
+		}, `cannot require a reason`},
+		{"reorder confirm", func(m *adminkit.Manifest) {
+			m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
+				Key: "reorder", Name: adminkit.T("調整順序", "Reorder"), Permission: "posts.moderate", Scope: adminkit.ScopeCollection, Confirm: adminkit.TP("確定。", "Confirm."),
+				Form: []adminkit.Input{{Key: "ids", Name: adminkit.T("順序", "Order"), Type: adminkit.InputTags, Required: true}},
+			})
+			m.Resources[0].List.ReorderAction = "reorder"
+		}, `cannot require confirmation`},
+		{"reorder wrong form", func(m *adminkit.Manifest) {
+			m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
+				Key: "reorder", Name: adminkit.T("調整順序", "Reorder"), Permission: "posts.moderate", Scope: adminkit.ScopeCollection,
+				Form: []adminkit.Input{{Key: "ids", Name: adminkit.T("順序", "Order"), Type: adminkit.InputText, Required: true}},
+			})
+			m.Resources[0].List.ReorderAction = "reorder"
+		}, `must have a single required tags input named "ids"`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -65,6 +99,35 @@ func TestValidateFindsProblems(t *testing.T) {
 				t.Fatalf("want a problem containing %q, got %v", tc.want, ps)
 			}
 		})
+	}
+}
+
+func TestReorderActionValid(t *testing.T) {
+	m := sampleManifest(t)
+	m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
+		Key:        "reorder",
+		Name:       adminkit.T("調整順序", "Reorder"),
+		Permission: "posts.moderate",
+		Scope:      adminkit.ScopeCollection,
+		Form:       []adminkit.Input{{Key: "ids", Name: adminkit.T("順序", "Order"), Type: adminkit.InputTags, Required: true}},
+	})
+	m.Resources[0].List.ReorderAction = "reorder"
+	if ps := m.Validate(); len(ps) > 0 {
+		t.Fatalf("valid reorder_action: %v", ps)
+	}
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back adminkit.Manifest
+	if err := json.Unmarshal(b, &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.Resources[0].List.ReorderAction != "reorder" {
+		t.Fatalf("round trip reorder_action = %q", back.Resources[0].List.ReorderAction)
+	}
+	if ps := back.Validate(); len(ps) > 0 {
+		t.Fatalf("round trip validate: %v", ps)
 	}
 }
 

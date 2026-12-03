@@ -126,11 +126,12 @@ type Sort struct {
 }
 
 type ListView struct {
-	Columns  []Field           `json:"columns"`
-	Filters  []Filter          `json:"filters,omitempty"`
-	Search   bool              `json:"search,omitempty"`
-	Sorts    []Sort            `json:"sorts,omitempty"` // 第一個是預設
-	Defaults map[string]string `json:"defaults,omitempty"`
+	Columns       []Field           `json:"columns"`
+	Filters       []Filter          `json:"filters,omitempty"`
+	Search        bool              `json:"search,omitempty"`
+	Sorts         []Sort            `json:"sorts,omitempty"` // 第一個是預設
+	Defaults      map[string]string `json:"defaults,omitempty"`
+	ReorderAction string            `json:"reorder_action,omitempty"`
 }
 
 // 詳情區塊類型（PLAN.md §5.5）。

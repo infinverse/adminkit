@@ -368,6 +368,24 @@ func (v *validator) resource(path string, r *Resource, m *Manifest, resources ma
 			v.add(fmt.Sprintf("%s.actions[%d].when", path, i), "collection actions cannot have when")
 		}
 	}
+	if r.List.ReorderAction != "" {
+		rp := path + ".list.reorder_action"
+		act := r.Action(r.List.ReorderAction)
+		switch {
+		case act == nil:
+			v.add(rp, "unknown action %q", r.List.ReorderAction)
+		case act.ScopeOrDefault() != ScopeCollection:
+			v.add(rp, "action %q must have scope %q", act.Key, ScopeCollection)
+		case act.StepUp:
+			v.add(rp, "action %q cannot require step_up", act.Key)
+		case act.ReasonOrDefault() != ReasonNone:
+			v.add(rp, "action %q cannot require a reason", act.Key)
+		case act.Confirm != nil:
+			v.add(rp, "action %q cannot require confirmation", act.Key)
+		case len(act.Form) != 1 || act.Form[0].Key != "ids" || act.Form[0].Type != InputTags || !act.Form[0].Required:
+			v.add(rp, "action %q must have a single required tags input named \"ids\"", act.Key)
+		}
+	}
 }
 
 func (r *Resource) detailHasField(k string) bool {
