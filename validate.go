@@ -22,6 +22,7 @@ const (
 	maxOptions     = 100
 	maxSections    = 20
 	maxInputs      = 20
+	maxListSummary = 8
 	maxItems       = 50 // 限制、角色、設定、摘要
 	maxNameLen     = 100
 	maxLongTextLen = 1000
@@ -296,8 +297,27 @@ func (v *validator) resource(path string, r *Resource, m *Manifest, resources ma
 	perm(path+".permission", r.Permission)
 	if r.Nav != nil {
 		v.optText(path+".nav.group", r.Nav.Group, maxNameLen)
+		v.optText(path+".nav.tab", r.Nav.Tab, maxNameLen)
+		if p := r.Nav.Parent; p != "" {
+			switch {
+			case r.Hidden:
+				v.add(path+".nav.parent", "hidden resources cannot have nav.parent")
+			case p == r.Key:
+				v.add(path+".nav.parent", "cannot reference itself")
+			case resources[p] == nil:
+				v.add(path+".nav.parent", "unknown resource %q", p)
+			case resources[p].Hidden:
+				v.add(path+".nav.parent", "parent resource %q cannot be hidden", p)
+			case resources[p].Nav != nil && resources[p].Nav.Parent != "":
+				v.add(path+".nav.parent", "parent resource %q cannot itself have a parent", p)
+			}
+		}
 	}
 	v.fields(path+".list.columns", r.List.Columns, true)
+	if len(r.List.Summary) > 0 {
+		v.count(path+".list.summary", len(r.List.Summary), maxListSummary)
+		v.fields(path+".list.summary", r.List.Summary, false)
+	}
 	if r.TitleField != "" && r.Column(r.TitleField) == nil && !r.detailHasField(r.TitleField) {
 		v.add(path+".title_field", "unknown field %q", r.TitleField)
 	}

@@ -89,6 +89,26 @@ func TestValidateFindsProblems(t *testing.T) {
 			})
 			m.Resources[0].List.ReorderAction = "reorder"
 		}, `must have a single required tags input named "ids"`},
+		{"nav parent unknown", func(m *adminkit.Manifest) {
+			m.Resources[1].Hidden = false
+			m.Resources[1].Nav = &adminkit.Nav{Parent: "nope"}
+		}, `unknown resource "nope"`},
+		{"nav parent self", func(m *adminkit.Manifest) {
+			m.Resources[0].Nav = &adminkit.Nav{Parent: "posts"}
+		}, `cannot reference itself`},
+		{"nav parent hidden", func(m *adminkit.Manifest) {
+			m.Resources[1].Hidden = true
+			m.Resources[1].Nav = &adminkit.Nav{Parent: "posts"}
+		}, `hidden resources cannot have nav.parent`},
+		{"nav parent chain", func(m *adminkit.Manifest) {
+			m.Resources[1].Hidden = false
+			m.Resources[1].Nav = &adminkit.Nav{Parent: "posts"}
+			m.Resources = append(m.Resources, adminkit.Resource{
+				Key: "third", Name: adminkit.T("三", "Third"), Permission: "posts.view",
+				Nav:  &adminkit.Nav{Parent: "comments"},
+				List: adminkit.ListView{Columns: []adminkit.Field{{Key: "id", Name: adminkit.T("ID", "ID"), Type: adminkit.TypeCode}}},
+			})
+		}, `cannot itself have a parent`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -104,6 +124,12 @@ func TestValidateFindsProblems(t *testing.T) {
 
 func TestReorderActionValid(t *testing.T) {
 	m := sampleManifest(t)
+	m.Resources[0].Nav = &adminkit.Nav{Group: adminkit.TP("內容", "Content"), Order: 1, Tab: adminkit.TP("文章", "Posts")}
+	m.Resources[1].Hidden = false
+	m.Resources[1].Nav = &adminkit.Nav{Parent: "posts", Order: 2, Tab: adminkit.TP("留言", "Comments")}
+	m.Resources[1].List.Summary = []adminkit.Field{
+		{Key: "total_comments", Name: adminkit.T("總留言數", "Total comments"), Type: adminkit.TypeNumber},
+	}
 	m.Resources[0].Actions = append(m.Resources[0].Actions, adminkit.Action{
 		Key:        "reorder",
 		Name:       adminkit.T("調整順序", "Reorder"),

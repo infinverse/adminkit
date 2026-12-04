@@ -127,6 +127,7 @@ type Sort struct {
 
 type ListView struct {
 	Columns       []Field           `json:"columns"`
+	Summary       []Field           `json:"summary,omitempty"`
 	Filters       []Filter          `json:"filters,omitempty"`
 	Search        bool              `json:"search,omitempty"`
 	Sorts         []Sort            `json:"sorts,omitempty"` // 第一個是預設
@@ -252,8 +253,10 @@ func (a Action) ReasonOrDefault() string {
 }
 
 type Nav struct {
-	Group *Text `json:"group,omitempty"`
-	Order int   `json:"order,omitempty"`
+	Group  *Text  `json:"group,omitempty"`
+	Order  int    `json:"order,omitempty"`
+	Parent string `json:"parent,omitempty"`
+	Tab    *Text  `json:"tab,omitempty"`
 }
 
 type Resource struct {

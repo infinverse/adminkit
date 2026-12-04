@@ -158,9 +158,10 @@ func DecodeCursor(s string, v any) error {
 
 // Page 是列表的回應；Next 為 nil 表示沒有下一頁。
 type Page[T any] struct {
-	Items []T     `json:"items"`
-	Next  *string `json:"next"`
-	Total *int64  `json:"total,omitempty"`
+	Items   []T            `json:"items"`
+	Next    *string        `json:"next"`
+	Total   *int64         `json:"total,omitempty"`
+	Summary map[string]any `json:"summary,omitempty"`
 }
 
 // NewPage 建立列表回應：items 比 limit 多一項時表示還有下一頁，cursor 由 next(最後一項) 產生。
